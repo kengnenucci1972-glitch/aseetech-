@@ -1,0 +1,24 @@
+name: Unzip
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          Z=$(ls *.zip | head -n1)
+          mkdir tmp && unzip -q "$Z" -d tmp
+          D=$(find tmp -name package.json -not -path '*/node_modules/*' -exec dirname {} \; | head -n1)
+          cp -a "$D"/. .
+          rm -rf tmp "$Z"
+          rm -f netlify.toml
+          sed -i 's#https://asee-tech.netlify.app/#https://aseetech.net/#g' index.html
+          sed -i 's#contact@aseetech.com#kengnenucci1972@gmail.com#g' src/data/contacts.ts
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Extraction du projet"
+          git push
